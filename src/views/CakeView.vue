@@ -19,8 +19,38 @@
         </div>
       </section>
 
+      <section class="panel towers">
+        <h3>Cake towers</h3>
+        <div class="year-switch">
+          <button type="button" class="year-btn" :disabled="yearIndex >= years.length - 1" aria-label="Earlier year" @click="yearIndex++">‹</button>
+          <span class="year">{{ year }}</span>
+          <button type="button" class="year-btn" :disabled="yearIndex <= 0" aria-label="Later year" @click="yearIndex--">›</button>
+        </div>
+        <div class="tower-row">
+          <div v-for="t in towerList" :key="t.name" class="tower" :class="{ me: t.name === me }">
+            <div class="marker">{{ isLowest(t) ? "🎄" : "" }}</div>
+            <div class="stack">
+              <span
+                v-for="n in total(t)"
+                :key="n"
+                class="block"
+                :class="{ owed: n > t.delivered }"
+                :style="blockStyle(t.name, n)"
+              >🍰</span>
+              <div class="base"></div>
+            </div>
+            <div class="tower-name">{{ t.name }}</div>
+            <div class="tower-count">{{ total(t) }}<template v-if="t.owed"> ({{ t.owed }} owed)</template></div>
+          </div>
+        </div>
+        <p class="note small">
+          Solid cakes are delivered, faded ones are still owed.
+          {{ year === currentYear ? "Lowest tower on 31 Dec picks the julefrokost venue" : "Lowest tower picked the julefrokost venue" }}
+        </p>
+      </section>
+
       <details class="panel history">
-        <summary>History ({{ data.history.length }})</summary>
+        <summary>All entries ({{ data.history.length }})</summary>
         <p v-if="!data.history.length" class="note">No cakes yet.</p>
         <ul v-else>
           <li v-for="c in data.history" :key="c.id">
@@ -40,11 +70,28 @@ const TIME_ZONE = "Europe/Copenhagen";
 
 export default {
   data() {
-    return { data: { members: [], history: [] }, loading: true, loadError: "", actionError: "", busy: false };
+    return { data: { members: [], history: [], towers: { years: [], byYear: {} } }, yearIndex: 0, loading: true, loadError: "", actionError: "", busy: false };
   },
   computed: {
     me() {
       return session.member.name;
+    },
+    years() {
+      return this.data.towers.years;
+    },
+    currentYear() {
+      return this.years[0];
+    },
+    year() {
+      return this.years[this.yearIndex];
+    },
+    towerList() {
+      return this.data.towers.byYear[this.year] || [];
+    },
+    lowest() {
+      const totals = this.towerList.map((t) => this.total(t));
+      const min = Math.min(...totals);
+      return min === Math.max(...totals) && min === 0 ? -1 : min;
     },
   },
   async created() {
@@ -77,6 +124,20 @@ export default {
     remove(c) {
       if (!confirm(`Delete this cake for ${c.name}?`)) return;
       return this.send(() => api.delete(`/cakes/${c.id}`));
+    },
+    total(t) {
+      return t.delivered + t.owed;
+    },
+    isLowest(t) {
+      return this.total(t) === this.lowest;
+    },
+    // Deterministic wobble: the same block always leans the same way, higher blocks lean more.
+    blockStyle(name, n) {
+      let seed = n * 7919;
+      for (const ch of name) seed = (seed * 31 + ch.charCodeAt(0)) % 9973;
+      const unit = (k) => (((seed * k) % 101) / 100) * 2 - 1;
+      const lean = Math.min(n, 8) / 8;
+      return { transform: `translateX(${(unit(13) * (2 + 6 * lean)).toFixed(1)}px) rotate(${(unit(29) * (3 + 9 * lean)).toFixed(1)}deg)` };
     },
     day(iso) {
       return new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, day: "numeric", month: "short" }).format(new Date(iso));
@@ -168,6 +229,121 @@ button.action.ghost {
 
 button:disabled {
   opacity: 0.6;
+}
+
+.towers h3 {
+  margin: 0 0 8px;
+  color: #ffc90e;
+}
+
+.year-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.year {
+  min-width: 60px;
+  font-size: 20px;
+  font-weight: bold;
+  text-align: center;
+}
+
+button.year-btn {
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  font-size: 24px;
+  color: #fff;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.tower-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 8px 0;
+  overflow-x: auto;
+}
+
+.tower {
+  flex: 1 0 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 2px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.tower.me {
+  background: rgba(255, 201, 14, 0.12);
+  outline: 1px solid #ffc90e;
+}
+
+.marker {
+  height: 24px;
+  font-size: 18px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  width: 100%;
+}
+
+.block {
+  display: block;
+  font-size: 22px;
+  line-height: 24px;
+  height: 24px;
+  transition: transform 0.2s;
+}
+
+.block.owed {
+  opacity: 0.4;
+  outline: 1px dashed rgba(255, 255, 255, 0.6);
+  border-radius: 4px;
+}
+
+.tower:hover .block {
+  animation: wobble 0.6s ease-in-out;
+}
+
+@keyframes wobble {
+  50% { margin-left: 3px; }
+}
+
+.base {
+  width: 100%;
+  height: 4px;
+  margin-top: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.tower-name {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.tower-count {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.note.small {
+  margin: 8px 0 0;
+  font-size: 13px;
 }
 
 .history summary {

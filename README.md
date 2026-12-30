@@ -40,8 +40,9 @@ The **Meetups** page shows the next meetup or party (date, time, book, the page 
 ## Kage Counter
 The club rule: anyone who hasn't done the reading by a meetup owes the others a cake. The **Kage Counter** page (`/#/cake`) lists every active member with a big 🍰 × N count (your own row is highlighted). Any signed-in member can use the buttons for anyone.
 - **+ Owes cake** adds a debt, linked to the latest meetup that has started. **Cake delivered** settles the member's oldest debt (only shown when they owe something).
-- **History** lists every debt ("Oscar · meetup 20 Nov (Dune) · delivered 4 Dec" or "still owed") with a Delete button for mistakes.
-- API (signed-in members only, writes return the fresh list): `GET /api/cakes`, `POST /api/cakes {member}`, `POST /api/cakes/paid {member}` (409 if they owe none), `DELETE /api/cakes/<id>`. Debts are stored in the `cakes` table; nothing is worked out from reading progress.
+- **Cake towers** show one tilting tower per active member: a 🍰 block for every cake they got that year, solid when delivered and faded/dashed while still owed (members with no cakes get an empty base; your own tower is highlighted; the row scrolls sideways). The ‹ 2026 › switcher starts on the current year and goes back to earlier years. A cake belongs to the year it was added (`created_at`, Europe/Copenhagen time), and towers start over each 1 Jan. The lowest tower(s) get a 🎄 (ties mark everyone tied; nothing is marked while all towers are empty): on 31 Dec the lowest tower picks the julefrokost venue. Nothing is locked or stored at year end.
+- **All entries** (collapsed, below the towers) lists every debt ("Oscar · meetup 20 Nov (Dune) · delivered 4 Dec" or "still owed") with a Delete button for mistakes.
+- API (signed-in members only, writes return the fresh list): `GET /api/cakes` (returns `members`, `history` and `towers: { years: [2026, 2025], byYear: { "2026": [{ name, delivered, owed }] } }`, years newest first and always including the current one), `POST /api/cakes {member}`, `POST /api/cakes/paid {member}` (409 if they owe none), `DELETE /api/cakes/<id>`. Debts are stored in the `cakes` table; nothing is worked out from reading progress.
 
 ## Raspberry Pi
 First install, with the imported database:
