@@ -35,9 +35,9 @@
                 v-for="n in total(t)"
                 :key="n"
                 class="block"
-                :class="{ owed: n > t.delivered }"
+                :class="{ owed: n > t.delivered, top: n === total(t) }"
                 :style="blockStyle(t.name, n)"
-              >🍰</span>
+              ></span>
             </div>
             <div class="tower-name">{{ t.name }}</div>
             <div class="tower-count">{{ total(t) }}<template v-if="t.owed"> ({{ t.owed }} owed)</template></div>
@@ -299,18 +299,36 @@ button.year-btn {
   width: 100%;
 }
 
+/* One cake layer: sponge with a jam line and cream on top, so a tower reads as a layer cake. */
 .block {
+  position: relative;
   display: block;
-  font-size: 22px;
-  line-height: 24px;
-  height: 24px;
+  width: 56px;
+  height: 22px;
+  margin-top: -2px;
+  border-radius: 6px;
+  background:
+    linear-gradient(#fff6e6 0 5px, transparent 5px),
+    linear-gradient(transparent 12px, #d6334a 12px 15px, transparent 15px),
+    linear-gradient(#f3c969, #e5ab3f);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
   transition: transform 0.2s;
+}
+
+.block.top::after {
+  content: "";
+  position: absolute;
+  left: 22px;
+  top: -9px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50% 50% 55% 55%;
+  background: #e0243f;
 }
 
 .block.owed {
   opacity: 0.4;
-  outline: 1px dashed rgba(255, 255, 255, 0.6);
-  border-radius: 4px;
+  outline: 1px dashed rgba(255, 255, 255, 0.8);
 }
 
 .tower:hover .block {
