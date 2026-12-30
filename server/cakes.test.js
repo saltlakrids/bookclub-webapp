@@ -96,3 +96,47 @@ test("an existing database opens without errors and keeps its cakes", () => {
   assert.equal(owes(listCakes(second), "Oscar"), 1);
   second.close();
 });
+
+const tower = (list, year, name) => list.towers.byYear[year].find((t) => t.name === name);
+
+test("towers split delivered and owed cakes per member and year", () => {
+  const { db, frederik } = club();
+  addCake(db, frederik, { member: "Oscar" }, new Date("2026-03-01T10:00:00Z"));
+  addCake(db, frederik, { member: "Oscar" }, new Date("2026-04-01T10:00:00Z"));
+  addCake(db, frederik, { member: "Oscar" }, new Date("2025-06-01T10:00:00Z"));
+  const list = payCake(db, { member: "Oscar" }, new Date("2026-05-01T10:00:00Z"));
+  // pays the oldest open cake (the 2025 one), which still belongs to 2025
+  assert.deepEqual(list.towers.years, [2026, 2025]);
+  assert.deepEqual(tower(list, 2026, "Oscar"), { name: "Oscar", delivered: 0, owed: 2 });
+  assert.deepEqual(tower(list, 2025, "Oscar"), { name: "Oscar", delivered: 1, owed: 0 });
+});
+
+test("towers include members without cakes", () => {
+  const { db, frederik } = club();
+  const list = addCake(db, frederik, { member: "Oscar" }, new Date("2026-03-01T10:00:00Z"));
+  const active = db.prepare("SELECT COUNT(*) AS n FROM members WHERE active = 1").get().n;
+  assert.equal(list.towers.byYear[2026].length, active);
+  assert.deepEqual(tower(list, 2026, "Frederik"), { name: "Frederik", delivered: 0, owed: 0 });
+});
+
+test("towers leave out inactive members", () => {
+  const { db, frederik } = club();
+  addCake(db, frederik, { member: "Oscar" }, new Date("2026-03-01T10:00:00Z"));
+  db.prepare("UPDATE members SET active = 0 WHERE name = 'Oscar'").run();
+  const list = listCakes(db, new Date("2026-03-02T10:00:00Z"));
+  assert.equal(list.towers.byYear[2026].some((t) => t.name === "Oscar"), false);
+});
+
+test("towers count years in Copenhagen time", () => {
+  const { db, frederik } = club();
+  const list = addCake(db, frederik, { member: "Oscar" }, new Date("2026-12-31T23:30:00Z"));
+  assert.equal(tower(list, 2027, "Oscar").owed, 1);
+  assert.equal(list.towers.byYear[2026], undefined);
+});
+
+test("towers always have the current year", () => {
+  const { db } = club();
+  const list = listCakes(db, new Date("2026-06-01T10:00:00Z"));
+  assert.deepEqual(list.towers.years, [2026]);
+  assert.equal(tower(list, 2026, "Oscar").owed, 0);
+});
