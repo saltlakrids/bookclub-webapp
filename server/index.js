@@ -23,6 +23,7 @@ import {
 import {
   addMeetup, deleteMeetup, getMeetup, listMeetups, markReminderSent, meetupIcs, meetupReminder, meetupRemindersDue, updateMeetup,
 } from "./meetups.js";
+import { addCake, deleteCake, listCakes, payCake } from "./cakes.js";
 import { createPush, deleteSubscription, notifyMember, saveSubscription } from "./push.js";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -243,6 +244,22 @@ async function handleApi(req, res, url) {
   }
   if (meetupMatch && req.method === "DELETE") {
     return sendJson(res, 200, deleteMeetup(db, Number(meetupMatch[1])));
+  }
+
+  if (route === "GET /api/cakes") {
+    return sendJson(res, 200, listCakes(db));
+  }
+  if (route === "POST /api/cakes") {
+    return sendJson(res, 201, addCake(db, me, await readJson(req)));
+  }
+  if (route === "POST /api/cakes/paid") {
+    return sendJson(res, 200, payCake(db, await readJson(req)));
+  }
+  const cakeMatch = url.pathname.match(/^\/api\/cakes\/(\d+)$/);
+  if (cakeMatch && req.method === "DELETE") {
+    const cake = Number(cakeMatch[1]);
+    console.log(`${me.name} deleted cake ${cake}`);
+    return sendJson(res, 200, deleteCake(db, cake));
   }
 
   if (route === "GET /api/settings") {

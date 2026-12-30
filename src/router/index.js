@@ -52,6 +52,13 @@ const routes = [
     component: function () {
       return import('../views/MeetupsView.vue')
     }
+  },
+  {
+    path: '/cake',
+    name: 'cake',
+    component: function () {
+      return import('../views/CakeView.vue')
+    }
   }
 ]
 

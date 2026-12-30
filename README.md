@@ -37,6 +37,12 @@ The **Meetups** page shows the next meetup or party (date, time, book, the page 
 - **Add to calendar** links to Google Calendar, Outlook.com and Microsoft 365, and downloads an `.ics` file (`GET /api/meetups/<id>.ics`) for Apple Calendar, Outlook desktop and the rest.
 - A meetup with a page to read up to sends a push notification one week before to every member who is behind ("Read 50 pages by Friday"). Meetups planned less than a week ahead and parties get none; each member can turn it off under Notifications.
 
+## Kage Counter
+The club rule: anyone who hasn't done the reading by a meetup owes the others a cake. The **Kage Counter** page (`/#/cake`) lists every active member with a big 🍰 × N count (your own row is highlighted). Any signed-in member can use the buttons for anyone.
+- **+ Owes cake** adds a debt, linked to the latest meetup that has started. **Cake delivered** settles the member's oldest debt (only shown when they owe something).
+- **History** lists every debt ("Oscar · meetup 20 Nov (Dune) · delivered 4 Dec" or "still owed") with a Delete button for mistakes.
+- API (signed-in members only, writes return the fresh list): `GET /api/cakes`, `POST /api/cakes {member}`, `POST /api/cakes/paid {member}` (409 if they owe none), `DELETE /api/cakes/<id>`. Debts are stored in the `cakes` table; nothing is worked out from reading progress.
+
 ## Raspberry Pi
 First install, with the imported database:
 ```

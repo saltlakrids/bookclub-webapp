@@ -96,6 +96,16 @@ CREATE TABLE IF NOT EXISTS meetups (
 
 CREATE INDEX IF NOT EXISTS meetups_starts_at ON meetups(starts_at);
 
+-- Cakes owed for not having read in time (paid_at NULL = still owed)
+CREATE TABLE IF NOT EXISTS cakes (
+  id INTEGER PRIMARY KEY,
+  member_id INTEGER NOT NULL REFERENCES members(id),
+  meetup_id INTEGER REFERENCES meetups(id) ON DELETE SET NULL,
+  created_by INTEGER REFERENCES members(id),
+  created_at TEXT NOT NULL,
+  paid_at TEXT
+);
+
 -- Server state, e.g. the push signing keys
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
