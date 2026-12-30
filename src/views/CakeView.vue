@@ -30,6 +30,7 @@
           <div v-for="t in towerList" :key="t.name" class="tower" :class="{ me: t.name === me }">
             <div class="marker">{{ isLowest(t) ? "🎄" : "" }}</div>
             <div class="stack">
+              <div class="base"></div>
               <span
                 v-for="n in total(t)"
                 :key="n"
@@ -37,7 +38,6 @@
                 :class="{ owed: n > t.delivered }"
                 :style="blockStyle(t.name, n)"
               >🍰</span>
-              <div class="base"></div>
             </div>
             <div class="tower-name">{{ t.name }}</div>
             <div class="tower-count">{{ total(t) }}<template v-if="t.owed"> ({{ t.owed }} owed)</template></div>
@@ -324,7 +324,7 @@ button.year-btn {
 .base {
   width: 100%;
   height: 4px;
-  margin-top: 2px;
+  margin-bottom: 2px;
   border-radius: 2px;
   background: rgba(255, 255, 255, 0.35);
 }
