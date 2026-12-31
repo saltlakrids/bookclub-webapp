@@ -5,7 +5,6 @@
     <p v-else-if="loadError" class="note error">{{ loadError }}</p>
 
     <template v-else>
-      <p class="note">Not read in time for the meetup? Then you owe the others a cake.</p>
       <p v-if="actionError" class="note error">{{ actionError }}</p>
 
       <section v-for="m in data.members" :key="m.name" class="panel member" :class="{ me: m.name === me }">
@@ -28,7 +27,6 @@
         </div>
         <div class="tower-row">
           <div v-for="t in towerList" :key="t.name" class="tower" :class="{ me: t.name === me }">
-            <div class="marker">{{ isLowest(t) ? "🎄" : "" }}</div>
             <div class="stack">
               <div class="base"></div>
               <span
@@ -88,11 +86,6 @@ export default {
     towerList() {
       return this.data.towers.byYear[this.year] || [];
     },
-    lowest() {
-      const totals = this.towerList.map((t) => this.total(t));
-      const min = Math.min(...totals);
-      return min === Math.max(...totals) && min === 0 ? -1 : min;
-    },
   },
   async created() {
     try {
@@ -123,13 +116,10 @@ export default {
     },
     remove(c) {
       if (!confirm(`Delete this cake for ${c.name}?`)) return;
-      return this.send(() => api.delete(`/cakes/${c.id}`));
+      return this.send(() => api.delete(`/cakes/${c.id}`, { data: {} }));
     },
     total(t) {
       return t.delivered + t.owed;
-    },
-    isLowest(t) {
-      return this.total(t) === this.lowest;
     },
     // Deterministic wobble: the same block always leans the same way, higher blocks lean more.
     blockStyle(name, n) {
@@ -285,11 +275,6 @@ button.year-btn {
 .tower.me {
   background: rgba(255, 201, 14, 0.12);
   outline: 1px solid #ffc90e;
-}
-
-.marker {
-  height: 24px;
-  font-size: 18px;
 }
 
 .stack {
